@@ -2,6 +2,8 @@
 
 A browser-based lab for learning classical encryption: encrypt and decrypt with the Caesar cipher and the custom Arceus cipher, crack Caesar messages by brute force, and see how every character is transformed.
 
+**🔐 Live demo: [dipta3567.github.io/Cipher-Lab](https://dipta3567.github.io/Cipher-Lab/)** (hosted on GitHub Pages)
+
 The project is a web rewrite of a 2023 Windows console program written in C by Team Arceus. It keeps the original features (team sign-in, the two ciphers and the team member list) and fixes the bugs of the original program.
 
 > **Educational use only.** Both ciphers can be broken in seconds, and the PIN lock only deters casual access on a shared computer. Do not use this project to protect real secrets.
@@ -35,8 +37,8 @@ The project is a web rewrite of a 2023 Windows console program written in C by T
 Clone the repository. There are no packages to install.
 
 ```bash
-git clone <your-repo-url>
-cd encryption
+git clone https://github.com/Dipta3567/Cipher-Lab.git
+cd Cipher-Lab
 ```
 
 ### Running the app
