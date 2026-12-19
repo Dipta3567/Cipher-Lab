@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Arceus cipher lab: Caesar and Arceus encryption</title>
+  <meta name="description" content="Encrypt and decrypt with the Caesar cipher and Team Arceus's own cipher, break Caesar by trying every key, and keep a small team list, all in your browser." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f1c3d'/%3E%3Ccircle cx='12' cy='14' r='6' fill='none' stroke='%238b6cff' stroke-width='3'/%3E%3Cpath d='M16 18l9 9M21 23l3-3M23.5 25.5l2-2' stroke='%233dd68c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the cipher lab</a>
+
+  <header class="site-head">
+    <div class="wrap head-inner">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40">
+          <circle cx="15" cy="17" r="8" class="lg-ring" />
+          <path d="M20.5 22.5l11 11M27 29l4-4M30 32l2.5-2.5" class="lg-key" />
+        </svg>
+      </div>
+      <div class="head-text">
+        <h1>Team Arceus cipher lab</h1>
+        <p class="lede">Hide a message with the Caesar cipher or the team's own Arceus cipher, read it back, and see exactly how every letter moves. Everything stays in this browser.</p>
+      </div>
+      <div class="head-tools">
+        <button type="button" class="btn ghost" id="soundBtn" aria-pressed="true" title="Turn the sign-in sounds on or off">🔊 Sound on</button>
+        <div class="who" id="whoBox" hidden>
+          <span class="who-name">Signed in as <strong id="whoName"></strong></span>
+          <button type="button" class="btn" id="lockBtn" title="Lock the lab (the old Exit option)">Lock</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <p class="notice" role="note"><strong>For learning, not for real secrets.</strong> Both ciphers here are classroom ciphers that anyone can break in seconds, and the PIN lock only keeps out a curious visitor on a shared computer. For real secrets, use a tool built on modern encryption such as AES.</p>
+
+    <!-- Sign in (the old "User Identity" screen) -->
+    <section id="lockScreen" class="card lock" aria-labelledby="lockTitle">
+      <h2 id="lockTitle">Who's using the lab?</h2>
+      <form id="lockForm" novalidate>
+        <fieldset class="field">
+          <legend>Team member</legend>
+          <div class="member-pick" id="memberPick" role="radiogroup"></div>
+        </fieldset>
+        <div class="field">
+          <label for="pinInput">4-digit PIN</label>
+          <div class="pin-row">
+            <input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="\d{4}" aria-describedby="pinHelp lockMsg" />
+            <button type="submit" class="btn primary" id="unlockBtn">Unlock</button>
+          </div>
+          <p id="pinHelp" class="help">First time on this computer? Every member's PIN is <strong>0000</strong> until they set their own under Settings.</p>
+        </div>
+        <p id="lockMsg" class="msg" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <!-- The lab (the old main menu) -->
+    <section id="appScreen" hidden>
+      <nav class="tabs" role="tablist" aria-label="Lab sections">
+        <button type="button" role="tab" id="tab-caesar" aria-controls="panel-caesar" aria-selected="true" class="tab">Caesar cipher</button>
+        <button type="button" role="tab" id="tab-arceus" aria-controls="panel-arceus" aria-selected="false" class="tab" tabindex="-1">Arceus cipher</button>
+        <button type="button" role="tab" id="tab-team" aria-controls="panel-team" aria-selected="false" class="tab" tabindex="-1">Team data</button>
+        <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" class="tab" tabindex="-1">Settings</button>
+      </nav>
+
+      <!-- Caesar -->
+      <div role="tabpanel" id="panel-caesar" aria-labelledby="tab-caesar" class="panel">
+        <div class="card controls">
+          <fieldset class="field">
+            <legend>I want to</legend>
+            <div class="segmented">
+              <label><input type="radio" name="cMode" value="encrypt" checked /> <span>Encrypt</span></label>
+              <label><input type="radio" name="cMode" value="decrypt" /> <span>Decrypt with a key</span></label>
+              <label><input type="radio" name="cMode" value="brute" /> <span>Crack it (try every key)</span></label>
+            </div>
+          </fieldset>
+          <div class="field" id="cKeyField">
+            <label for="cKey">Key</label>
+            <div class="stepper">
+              <button type="button" class="icon-btn" id="cKeyDown" aria-label="Key minus one">−</button>
+              <input id="cKey" type="number" value="3" min="-999" max="999" step="1" inputmode="numeric" aria-describedby="cKeyHelp cKeyError" />
+              <button type="button" class="icon-btn" id="cKeyUp" aria-label="Key plus one">+</button>
+            </div>
+            <p id="cKeyHelp" class="help">Any whole number. Only 0 to 25 are different keys, so 29 works the same as 3.</p>
+            <p id="cKeyError" class="error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2><label for="cInput" id="cInputLabel">Message</label></h2>
+              <span class="sub" id="cCount">0 characters</span>
+            </div>
+            <textarea id="cInput" rows="6" maxlength="20000" spellcheck="false" placeholder="Type or paste a message"></textarea>
+            <div class="row-buttons">
+              <button type="button" class="btn small" id="cSample">Try an example</button>
+              <button type="button" class="btn small" id="cClear">Clear</button>
+            </div>
+          </div>
+          <div class="card" id="cOutCard">
+            <div class="card-head">
+              <h2 id="cOutTitle">Encrypted message</h2>
+              <span class="sub" id="cOutNote"></span>
+            </div>
+            <output id="cOutput" class="output" for="cInput cKey" aria-live="polite"></output>
+            <div class="row-buttons">
+              <button type="button" class="btn small" id="cCopy">Copy</button>
+              <button type="button" class="btn small" id="cSwap" title="Put the result in the message box and switch direction">Use as message ⇅</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="cWheelCard">
+          <div class="card-head">
+            <h2>How the letters move</h2>
+            <span class="sub" id="cWheelNote"></span>
+          </div>
+          <div class="alpha" id="cAlpha" aria-hidden="true"></div>
+          <p class="sub" id="cAlphaText"></p>
+        </div>
+
+        <div class="card" id="cBruteCard" hidden>
+          <div class="card-head">
+            <h2>All 25 keys</h2>
+            <span class="sub">The row that reads most like English is marked as the best guess. Short messages can fool it, so read the others too.</span>
+          </div>
+          <div class="table-wrap">
+            <table class="brute">
+              <thead><tr><th scope="col">Key</th><th scope="col">Message with this key</th><th scope="col">Looks like English</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+              <tbody id="cBruteBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <details class="card learn">
+          <summary>Why the Caesar cipher is easy to break</summary>
+          <p>There are only 25 keys that change anything, so trying all of them takes a fraction of a second, which is what Crack it does. Even without trying keys, the most common letter in the secret message is usually E moved by the key. Julius Caesar used a shift of 3, and that was fine when few people could read.</p>
+        </details>
+      </div>
+
+      <!-- Arceus -->
+      <div role="tabpanel" id="panel-arceus" aria-labelledby="tab-arceus" class="panel" hidden>
+        <div class="card controls">
+          <fieldset class="field">
+            <legend>I want to</legend>
+            <div class="segmented">
+              <label><input type="radio" name="aMode" value="encrypt" checked /> <span>Encrypt</span></label>
+              <label><input type="radio" name="aMode" value="decrypt" /> <span>Decrypt</span></label>
+            </div>
+          </fieldset>
+          <div class="rule">
+            <span class="rule-chip even">1st, 3rd, 5th… <strong>+4</strong></span>
+            <span class="rule-chip odd">2nd, 4th, 6th… <strong>+9</strong></span>
+            <p class="help">Moves through the 95 printable characters, from space to ~, and wraps back to the start, so the result can always be copied and pasted.</p>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2><label for="aInput" id="aInputLabel">Message</label></h2>
+              <span class="sub" id="aCount">0 characters</span>
+            </div>
+            <textarea id="aInput" rows="6" maxlength="20000" spellcheck="false" placeholder="Type or paste a message"></textarea>
+            <div class="row-buttons">
+              <button type="button" class="btn small" id="aSample">Try an example</button>
+              <button type="button" class="btn small" id="aClear">Clear</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2 id="aOutTitle">Encrypted message</h2>
+              <span class="sub" id="aOutNote"></span>
+            </div>
+            <output id="aOutput" class="output" for="aInput" aria-live="polite"></output>
+            <div class="row-buttons">
+              <button type="button" class="btn small" id="aCopy">Copy</button>
+              <button type="button" class="btn small" id="aSwap" title="Put the result in the message box and switch direction">Use as message ⇅</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Character by character</h2>
+            <span class="sub" id="aStepNote">Type a message to see each character move.</span>
+          </div>
+          <div class="table-wrap">
+            <table class="steps">
+              <thead><tr><th scope="col">Position</th><th scope="col">From</th><th scope="col">Code</th><th scope="col">Move</th><th scope="col">Code</th><th scope="col">To</th><th scope="col">Note</th></tr></thead>
+              <tbody id="aStepBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <details class="card learn">
+          <summary>Why the Arceus cipher is easy to break</summary>
+          <p>It has no key. Anyone who knows the rule (+4, +9, +4, +9…) can read every message, and anyone who doesn't can work it out from one known message and its encrypted form. Real ciphers keep the method public and hide only a long random key.</p>
+        </details>
+      </div>
+
+      <!-- Team data -->
+      <div role="tabpanel" id="panel-team" aria-labelledby="tab-team" class="panel" hidden>
+        <div class="team-grid">
+          <form id="memberForm" class="card" novalidate>
+            <h2 id="memberFormTitle">Add a team member</h2>
+            <div class="form-grid">
+              <div class="field"><label for="mName">Name</label><input id="mName" name="name" type="text" maxlength="60" autocomplete="off" aria-describedby="mNameErr" /><p class="error" id="mNameErr" hidden></p></div>
+              <div class="field"><label for="mId">Student ID</label><input id="mId" name="id" type="text" maxlength="30" autocomplete="off" aria-describedby="mIdErr" /><p class="error" id="mIdErr" hidden></p></div>
+              <div class="field"><label for="mSection">Section</label><input id="mSection" name="section" type="text" maxlength="12" autocomplete="off" aria-describedby="mSectionErr" /><p class="error" id="mSectionErr" hidden></p></div>
+              <div class="field"><label for="mMobile">Mobile number</label><input id="mMobile" name="mobile" type="tel" maxlength="20" autocomplete="off" placeholder="01XXXXXXXXX" aria-describedby="mMobileErr" /><p class="error" id="mMobileErr" hidden></p></div>
+            </div>
+            <div class="row-buttons">
+              <button type="submit" class="btn primary" id="memberSave">Add member</button>
+              <button type="button" class="btn" id="memberCancel" hidden>Cancel editing</button>
+            </div>
+          </form>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Team members</h2>
+              <span class="sub" id="teamCount">No members yet</span>
+            </div>
+            <div class="row-buttons">
+              <button type="button" class="btn small" id="teamDemo">Add demo members</button>
+              <label class="btn small file-btn">Import userdata.txt<input type="file" id="teamImport" accept=".txt,text/plain" /></label>
+              <button type="button" class="btn small" id="teamExport">Download userdata.txt</button>
+              <button type="button" class="btn small danger" id="teamClear">Remove all</button>
+            </div>
+            <p class="msg" id="teamMsg" role="status" hidden></p>
+            <ol class="members" id="teamList"></ol>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" class="panel" hidden>
+        <div class="team-grid">
+          <form id="pinForm" class="card" novalidate>
+            <h2>Change my PIN</h2>
+            <p class="sub">For <strong id="pinFor"></strong>, on this browser only. The PIN is saved as a salted SHA-256 hash, not as the digits.</p>
+            <div class="form-grid">
+              <div class="field"><label for="pinOld">Current PIN</label><input id="pinOld" type="password" inputmode="numeric" maxlength="4" autocomplete="off" /></div>
+              <div class="field"><label for="pinNew">New PIN</label><input id="pinNew" type="password" inputmode="numeric" maxlength="4" autocomplete="off" /></div>
+              <div class="field"><label for="pinNew2">New PIN again</label><input id="pinNew2" type="password" inputmode="numeric" maxlength="4" autocomplete="off" /></div>
+            </div>
+            <p class="msg" id="pinMsg" role="alert" hidden></p>
+            <div class="row-buttons"><button type="submit" class="btn primary">Save new PIN</button></div>
+          </form>
+          <div class="card">
+            <h2>Data on this browser</h2>
+            <p class="sub">The team list, PINs and sound setting are kept in this browser's storage. Nothing is sent anywhere. Clearing it puts every PIN back to 0000 and empties the team list.</p>
+            <div class="row-buttons"><button type="button" class="btn danger" id="wipeBtn">Clear everything</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot wrap">
+    <p>Rebuilt from Team Arceus's 2023 C program. Ciphers for learning only.</p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="ciphers.js"></script>
+  <script src="team.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
